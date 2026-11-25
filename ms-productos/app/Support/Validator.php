@@ -97,6 +97,62 @@ class Validator
         return $valor;
     }
 
+    public function decimal(string $campo, string $etiqueta, bool $requerido = false): ?string
+    {
+        $valor = $this->texto($campo, $etiqueta, 12, $requerido);
+
+        if ($valor === null) {
+            return null;
+        }
+
+        $normalizado = Decimal::normalizar($valor);
+
+        if ($normalizado === null || !Decimal::esPositivo($normalizado)) {
+            $this->errores[$campo] = "{$etiqueta} debe ser un número positivo con máximo dos decimales.";
+
+            return null;
+        }
+
+        return $normalizado;
+    }
+
+    public function booleano(string $campo, string $etiqueta, bool $requerido = false): ?bool
+    {
+        $valor = $this->datos_entrada[$campo] ?? null;
+
+        if ($valor === null || $valor === '') {
+            if ($requerido) {
+                $this->errores[$campo] = "{$etiqueta} es un campo obligatorio.";
+            }
+
+            return null;
+        }
+
+        if (is_bool($valor)) {
+            return $valor;
+        }
+
+        if ($valor === 1 || $valor === 0) {
+            return (bool) $valor;
+        }
+
+        if (is_string($valor)) {
+            $normalizado = strtolower(trim($valor));
+
+            if (in_array($normalizado, ['true', '1'], true)) {
+                return true;
+            }
+
+            if (in_array($normalizado, ['false', '0'], true)) {
+                return false;
+            }
+        }
+
+        $this->errores[$campo] = "{$etiqueta} debe ser true o false.";
+
+        return null;
+    }
+
     public function agregar_error(string $campo, string $mensaje): void
     {
         $this->errores[$campo] = $mensaje;
