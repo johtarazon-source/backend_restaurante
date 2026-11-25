@@ -97,6 +97,23 @@ class Validator
         return $valor;
     }
 
+    public function hora(string $campo, string $etiqueta, bool $requerido = false): ?string
+    {
+        $valor = $this->texto($campo, $etiqueta, 8, $requerido);
+
+        if ($valor === null) {
+            return null;
+        }
+
+        if (!preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/', $valor)) {
+            $this->errores[$campo] = "{$etiqueta} debe tener el formato HH:MM o HH:MM:SS.";
+
+            return null;
+        }
+
+        return strlen($valor) === 5 ? $valor . ':00' : $valor;
+    }
+
     public function agregar_error(string $campo, string $mensaje): void
     {
         $this->errores[$campo] = $mensaje;
