@@ -1,0 +1,331 @@
+### Variables de los microservicios
+@reservas = http://127.0.0.1:8102
+@productos = http://127.0.0.1:8103
+@pedidos = http://127.0.0.1:8104
+
+### IDs de ejemplo de los datos iniciales
+@mesaId = 1
+@categoriaId = 1
+@productoId = 1
+@reservaId = 1
+@pedidoId = 1
+@detalleId = 1
+
+### ============================================================
+### ms-reservas
+### ============================================================
+
+### Salud del servicio de reservas
+GET {{reservas}}/salud
+Accept: application/json
+
+### Listar mesas
+GET {{reservas}}/mesas
+Accept: application/json
+
+### Listar mesas por estado
+GET {{reservas}}/mesas?estado=disponible
+Accept: application/json
+
+### Consultar una mesa
+GET {{reservas}}/mesas/{{mesaId}}
+Accept: application/json
+
+### Crear una mesa
+POST {{reservas}}/mesas
+Content-Type: application/json
+Accept: application/json
+
+{
+  "numero": "MESA-HTTP-01",
+  "capacidad": 6
+}
+
+### Editar una mesa
+PUT {{reservas}}/mesas/{{mesaId}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "numero": "MESA-1",
+  "capacidad": 4
+}
+
+### Cambiar el estado de una mesa
+PATCH {{reservas}}/mesas/{{mesaId}}/estado
+Content-Type: application/json
+Accept: application/json
+
+{
+  "estado": "fuera_servicio"
+}
+
+### Restaurar el estado de una mesa
+PATCH {{reservas}}/mesas/{{mesaId}}/estado
+Content-Type: application/json
+Accept: application/json
+
+{
+  "estado": "disponible"
+}
+
+### Consultar mesas disponibles para una fecha, hora y cantidad de personas
+GET {{reservas}}/mesas/disponibles?fecha=2026-12-10&hora=19:00:00&cantidad_personas=4
+Accept: application/json
+
+### Listar reservas
+GET {{reservas}}/reservas
+Accept: application/json
+
+### Listar reservas por fecha
+GET {{reservas}}/reservas?fecha=2026-12-10
+Accept: application/json
+
+### Listar reservas por cliente
+GET {{reservas}}/reservas?cliente=Carlos
+Accept: application/json
+
+### Listar reservas por estado
+GET {{reservas}}/reservas?estado=confirmada
+Accept: application/json
+
+### Consultar una reserva
+GET {{reservas}}/reservas/{{reservaId}}
+Accept: application/json
+
+### Crear una reserva
+POST {{reservas}}/reservas
+Content-Type: application/json
+Accept: application/json
+
+{
+  "nombre_cliente": "Ana Torres",
+  "telefono_cliente": "3009876543",
+  "cantidad_personas": 4,
+  "fecha": "2026-12-10",
+  "hora": "19:00:00",
+  "observaciones": "Mesa junto a la ventana",
+  "mesa_id": 1
+}
+
+### Editar una reserva
+PUT {{reservas}}/reservas/{{reservaId}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "nombre_cliente": "Ana Torres",
+  "telefono_cliente": "3009876543",
+  "cantidad_personas": 2,
+  "fecha": "2026-12-10",
+  "hora": "20:00:00",
+  "observaciones": "Sin cambios de mesa",
+  "mesa_id": 1
+}
+
+### Confirmar una reserva
+PATCH {{reservas}}/reservas/{{reservaId}}/estado
+Content-Type: application/json
+Accept: application/json
+
+{
+  "estado": "confirmada"
+}
+
+### Cancelar una reserva
+PATCH {{reservas}}/reservas/{{reservaId}}/estado
+Content-Type: application/json
+Accept: application/json
+
+{
+  "estado": "cancelada"
+}
+
+### ============================================================
+### ms-productos
+### ============================================================
+
+### Salud del servicio de productos
+GET {{productos}}/salud
+Accept: application/json
+
+### Listar categorías
+GET {{productos}}/categorias
+Accept: application/json
+
+### Consultar una categoría
+GET {{productos}}/categorias/{{categoriaId}}
+Accept: application/json
+
+### Crear una categoría
+POST {{productos}}/categorias
+Content-Type: application/json
+Accept: application/json
+
+{
+  "nombre": "Bebidas calientes",
+  "descripcion": "Café, té y chocolate"
+}
+
+### Editar una categoría
+PUT {{productos}}/categorias/{{categoriaId}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "nombre": "Entradas y bebidas",
+  "descripcion": "Productos de entrada y bebidas"
+}
+
+### Eliminar una categoría (solo funciona si no tiene productos)
+DELETE {{productos}}/categorias/{{categoriaId}}
+Accept: application/json
+
+### Listar productos
+GET {{productos}}/productos
+Accept: application/json
+
+### Listar productos por categoría
+GET {{productos}}/productos?categoria_id=1
+Accept: application/json
+
+### Listar productos disponibles
+GET {{productos}}/productos?disponible=true
+Accept: application/json
+
+### Buscar productos por nombre
+GET {{productos}}/productos?buscar=Hamburguesa
+Accept: application/json
+
+### Consultar un producto
+GET {{productos}}/productos/{{productoId}}
+Accept: application/json
+
+### Crear un producto
+POST {{productos}}/productos
+Content-Type: application/json
+Accept: application/json
+
+{
+  "nombre": "Jugo de mango",
+  "descripcion": "Jugo natural de mango",
+  "precio": 9500.50,
+  "disponible": true,
+  "categoria_id": 2
+}
+
+### Editar un producto
+PUT {{productos}}/productos/{{productoId}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "nombre": "Hamburguesa Especial",
+  "descripcion": "Hamburguesa con queso, tocineta y papas",
+  "precio": 29500.00,
+  "disponible": true,
+  "categoria_id": 3
+}
+
+### Cambiar la disponibilidad de un producto
+PATCH {{productos}}/productos/{{productoId}}/disponibilidad
+Content-Type: application/json
+Accept: application/json
+
+{
+  "disponible": false
+}
+
+### Restablecer la disponibilidad de un producto
+PATCH {{productos}}/productos/{{productoId}}/disponibilidad
+Content-Type: application/json
+Accept: application/json
+
+{
+  "disponible": true
+}
+
+### Eliminar un producto
+DELETE {{productos}}/productos/{{productoId}}
+Accept: application/json
+
+### ============================================================
+### ms-pedidos
+### ============================================================
+
+### Salud del servicio de pedidos
+GET {{pedidos}}/salud
+Accept: application/json
+
+### Listar pedidos
+GET {{pedidos}}/pedidos
+Accept: application/json
+
+### Listar pedidos por fecha
+GET {{pedidos}}/pedidos?fecha=2026-12-10
+Accept: application/json
+
+### Listar pedidos por mesa
+GET {{pedidos}}/pedidos?mesa_id=1
+Accept: application/json
+
+### Listar pedidos por estado
+GET {{pedidos}}/pedidos?estado=pendiente
+Accept: application/json
+
+### Consultar un pedido con sus detalles
+GET {{pedidos}}/pedidos/{{pedidoId}}
+Accept: application/json
+
+### Crear un pedido con productos
+POST {{pedidos}}/pedidos
+Content-Type: application/json
+Accept: application/json
+
+{
+  "mesa_id": 1,
+  "fecha": "2026-12-10",
+  "hora": "20:00:00",
+  "items": [
+    {
+      "producto_id": 1,
+      "cantidad": 1
+    },
+    {
+      "producto_id": 2,
+      "cantidad": 2
+    }
+  ]
+}
+
+### Agregar un producto a un pedido pendiente
+POST {{pedidos}}/pedidos/{{pedidoId}}/items
+Content-Type: application/json
+Accept: application/json
+
+{
+  "producto_id": 3,
+  "cantidad": 1
+}
+
+### Modificar la cantidad de un ítem
+PUT {{pedidos}}/pedidos/{{pedidoId}}/items/{{detalleId}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "cantidad": 3
+}
+
+### Eliminar un ítem del pedido
+DELETE {{pedidos}}/pedidos/{{pedidoId}}/items/{{detalleId}}
+Accept: application/json
+
+### Cambiar el estado del pedido
+PATCH {{pedidos}}/pedidos/{{pedidoId}}/estado
+Content-Type: application/json
+Accept: application/json
+
+{
+  "estado": "en_preparacion"
+}
