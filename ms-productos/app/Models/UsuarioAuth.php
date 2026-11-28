@@ -6,8 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 use LogicException;
 
 /**
- * Usuario de ms-auth visto en SOLO LECTURA (tabla `usuarios` de la base elcuervo_auth, conexión `auth`).
- * Sirve para validar el token de sesión; este microservicio nunca escribe en la base de autenticación.
+ * Usuario de ms-auth visto en SOLO LECTURA (vista `usuarios_sesion`, conexión `auth`).
+ * La vista excluye la contraseña y este microservicio nunca escribe en la base de autenticación.
  *
  * @property int $id
  * @property string $nombre
@@ -22,7 +22,7 @@ class UsuarioAuth extends Model
 {
     protected $connection = 'auth';
 
-    protected $table = 'usuarios';
+    protected $table = 'usuarios_sesion';
 
     protected $hidden = ['contrasena', 'token'];
 

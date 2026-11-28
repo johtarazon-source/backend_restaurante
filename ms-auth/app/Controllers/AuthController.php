@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Exceptions\AppException;
 use App\Exceptions\UnauthorizedException;
 use App\Models\Usuario;
+use App\Support\ErrorInterno;
 use App\Support\Peticion;
 use App\Support\Respuesta;
 use App\Support\Validator;
@@ -21,7 +22,7 @@ class AuthController
         try {
             configurar_base_de_datos();
         } catch (PDOException $excepcion) {
-            error_log('ms-auth: base de datos no disponible: ' . $excepcion->getMessage());
+            ErrorInterno::registrar('ms-auth: base de datos no disponible', $excepcion);
 
             throw new AppException('El servicio de autenticación no está disponible en este momento.', 503);
         }
@@ -113,9 +114,9 @@ class AuthController
         return $usuario;
     }
 
-    /** Compara la contraseña almacenada en texto plano sin filtrar información por tiempos simples. */
+    /** Compara directamente la contraseña almacenada en texto plano. */
     private function contrasena_valida(string $ingresada, string $almacenada): bool
     {
-        return $almacenada !== '' && hash_equals($almacenada, $ingresada);
+        return $almacenada !== '' && $ingresada === $almacenada;
     }
 }

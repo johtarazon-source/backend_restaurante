@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Config\Env;
 use App\Exceptions\AppException;
 use App\Middleware\Cors;
+use App\Support\ErrorInterno;
 use App\Support\Respuesta;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Exception\HttpMethodNotAllowedException;
@@ -29,11 +30,17 @@ $app = AppFactory::create();
 $app->addRoutingMiddleware();
 
 $errores = $app->addErrorMiddleware($mostrar_detalles_error, false, false);
-$errores->setDefaultErrorHandler(function (Request $peticion, Throwable $excepcion) use ($app, $mostrar_detalles_error) {
+$errores->setDefaultErrorHandler(function (Request $peticion, Throwable $excepcion) use ($app) {
     $respuesta = $app->getResponseFactory()->createResponse();
 
     if ($excepcion instanceof AppException) {
-        return Respuesta::json($respuesta, $excepcion->get_codigo_estado(), $excepcion->getMessage(), $excepcion->get_errores(), false);
+        $codigo = $excepcion->get_codigo_estado();
+
+        if ($codigo === 401) {
+            $respuesta = $respuesta->withHeader('WWW-Authenticate', 'Bearer realm="El Cuervo"');
+        }
+
+        return Respuesta::json($respuesta, $codigo, $excepcion->getMessage(), $excepcion->get_errores(), false);
     }
 
     if ($excepcion instanceof HttpMethodNotAllowedException) {
@@ -44,9 +51,9 @@ $errores->setDefaultErrorHandler(function (Request $peticion, Throwable $excepci
         return Respuesta::json($respuesta, 404, 'La página o recurso solicitado no existe.', null, false);
     }
 
-    error_log($excepcion->getMessage() . "\n" . $excepcion->getTraceAsString());
+    ErrorInterno::registrar('http', $excepcion);
 
-    return Respuesta::json($respuesta, 500, $mostrar_detalles_error ? $excepcion->getMessage() : 'Error interno del servidor.', null, false);
+    return Respuesta::json($respuesta, 500, 'Error interno del servidor.', null, false);
 });
 
 $app->add(new Cors($app->getResponseFactory()));

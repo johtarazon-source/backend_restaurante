@@ -13,6 +13,7 @@ use App\Models\MesaReserva;
 use App\Models\Pedido;
 use App\Models\ProductoCatalogo;
 use App\Support\Decimal;
+use App\Support\ErrorInterno;
 use App\Support\Peticion;
 use App\Support\Respuesta;
 use App\Support\Validator;
@@ -33,7 +34,7 @@ class PedidoController
             agregar_conexion_lectura('reservas', 'DB_RESERVAS_DATABASE', 'elcuervo_reservas');
             agregar_conexion_lectura('productos', 'DB_PRODUCTOS_DATABASE', 'elcuervo_productos');
         } catch (PDOException $excepcion) {
-            error_log('ms-pedidos: base de datos no disponible: ' . $excepcion->getMessage());
+            ErrorInterno::registrar('ms-pedidos: base de datos no disponible', $excepcion);
 
             throw new AppException('El servicio de pedidos no está disponible en este momento.', 503);
         }
@@ -130,7 +131,7 @@ class PedidoController
                 return $pedido;
             });
         } catch (PDOException $excepcion) {
-            error_log('ms-pedidos: no se pudo crear el pedido: ' . $excepcion->getMessage());
+            ErrorInterno::registrar('ms-pedidos: no se pudo crear el pedido', $excepcion);
 
             throw new AppException('El servicio de pedidos no está disponible en este momento.', 503);
         }
@@ -351,7 +352,7 @@ class PedidoController
         try {
             $mesa = MesaReserva::query()->find($mesaId);
         } catch (PDOException $excepcion) {
-            error_log('ms-pedidos: base de reservas no disponible: ' . $excepcion->getMessage());
+            ErrorInterno::registrar('ms-pedidos: base de reservas no disponible', $excepcion);
 
             throw new AppException('El servicio de reservas no está disponible en este momento.', 503);
         }
@@ -376,7 +377,7 @@ class PedidoController
                 ->get()
                 ->keyBy('id');
         } catch (PDOException $excepcion) {
-            error_log('ms-pedidos: base de productos no disponible: ' . $excepcion->getMessage());
+            ErrorInterno::registrar('ms-pedidos: base de productos no disponible', $excepcion);
 
             throw new AppException('El servicio de productos no está disponible en este momento.', 503);
         }

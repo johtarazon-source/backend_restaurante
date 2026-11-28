@@ -5,6 +5,7 @@ namespace App\Middleware;
 use App\Exceptions\AppException;
 use App\Exceptions\UnauthorizedException;
 use App\Models\UsuarioAuth;
+use App\Support\ErrorInterno;
 use App\Support\Peticion;
 use PDOException;
 use Psr\Http\Message\ResponseInterface as Response;
@@ -32,12 +33,13 @@ class Auth
             agregar_conexion_lectura('auth', 'DB_AUTH_DATABASE', 'elcuervo_auth');
 
             $usuario = UsuarioAuth::query()
+                ->select(['id', 'nombre', 'correo', 'usuario', 'rol', 'token', 'sesion_activa', 'estado'])
                 ->where('token', $token)
                 ->where('sesion_activa', true)
                 ->where('estado', 'activo')
                 ->first();
         } catch (PDOException $excepcion) {
-            error_log('Auth: base de autenticación no disponible: ' . $excepcion->getMessage());
+            ErrorInterno::registrar('Auth: base de autenticacion no disponible', $excepcion);
 
             throw new AppException('El servicio de autenticación no está disponible en este momento.', 503);
         }

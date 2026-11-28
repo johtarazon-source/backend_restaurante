@@ -36,12 +36,29 @@ function configurar_base_de_datos(): void
 }
 
 /**
- * Registra una conexión SECUNDARIA de solo lectura hacia la base de otro microservicio
- * (p. ej. `reservas` → elcuervo_reservas, para comprobar la mesa). No crea la base ni escribe en ella.
+ * Registra una conexión SECUNDARIA con una cuenta MySQL de solo lectura hacia la base
+ * de otro microservicio. No crea la base ni escribe en ella.
  */
 function agregar_conexion_lectura(string $nombre, string $variable_env, string $base_por_defecto): void
 {
-    capsule()->addConnection(parametros_conexion((string) Env::obtener($variable_env, $base_por_defecto)), $nombre);
+    $usuarios = [
+        'auth' => 'elcuervo_lector_auth',
+        'reservas' => 'elcuervo_lector_reservas',
+        'productos' => 'elcuervo_lector_productos',
+    ];
+    $contrasenas = [
+        'auth' => 'elcuervo_lector',
+        'reservas' => 'elcuervo_lector',
+        'productos' => 'elcuervo_lector',
+    ];
+    $prefijo = 'DB_' . strtoupper($nombre);
+    $usuario = (string) Env::obtener($prefijo . '_USERNAME', $usuarios[$nombre] ?? 'root');
+    $contrasena = (string) Env::obtener($prefijo . '_PASSWORD', $contrasenas[$nombre] ?? '');
+
+    capsule()->addConnection(
+        parametros_conexion((string) Env::obtener($variable_env, $base_por_defecto), $usuario, $contrasena),
+        $nombre
+    );
 }
 
 /** Gestor único de Eloquent para el proceso (se crea la primera vez que se necesita). */
@@ -58,15 +75,15 @@ function capsule(): Capsule
     return $capsule;
 }
 
-function parametros_conexion(string $base_de_datos): array
+function parametros_conexion(string $base_de_datos, ?string $usuario = null, ?string $contrasena = null): array
 {
     return [
         'driver' => 'mysql',
         'host' => Env::obtener('DB_HOST', '127.0.0.1'),
         'port' => (int) Env::obtener('DB_PORT', '3306'),
         'database' => $base_de_datos,
-        'username' => Env::obtener('DB_USERNAME', 'root'),
-        'password' => Env::obtener('DB_PASSWORD', ''),
+        'username' => $usuario ?? Env::obtener('DB_USERNAME', 'root'),
+        'password' => $contrasena ?? Env::obtener('DB_PASSWORD', ''),
         'charset' => 'utf8mb4',
         'collation' => 'utf8mb4_unicode_ci',
         'prefix' => '',

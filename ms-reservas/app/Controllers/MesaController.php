@@ -6,6 +6,7 @@ use App\Exceptions\AppException;
 use App\Exceptions\ConflictException;
 use App\Exceptions\NotFoundException;
 use App\Models\Mesa;
+use App\Support\ErrorInterno;
 use App\Support\Peticion;
 use App\Support\Respuesta;
 use App\Support\Validator;
@@ -22,7 +23,7 @@ class MesaController
         try {
             configurar_base_de_datos();
         } catch (PDOException $excepcion) {
-            error_log('ms-reservas: base de datos no disponible: ' . $excepcion->getMessage());
+            ErrorInterno::registrar('ms-reservas: base de datos no disponible', $excepcion);
 
             throw new AppException('El servicio de reservas no está disponible en este momento.', 503);
         }

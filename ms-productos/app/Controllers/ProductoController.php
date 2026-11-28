@@ -9,6 +9,7 @@ use App\Exceptions\ConflictException;
 use App\Exceptions\NotFoundException;
 use App\Models\Categoria;
 use App\Models\Producto;
+use App\Support\ErrorInterno;
 use App\Support\Peticion;
 use App\Support\Respuesta;
 use App\Support\Validator;
@@ -25,7 +26,7 @@ class ProductoController
         try {
             configurar_base_de_datos();
         } catch (PDOException $excepcion) {
-            error_log('ms-productos: base de datos no disponible: ' . $excepcion->getMessage());
+            ErrorInterno::registrar('ms-productos: base de datos no disponible', $excepcion);
 
             throw new AppException('El servicio de productos no está disponible en este momento.', 503);
         }
