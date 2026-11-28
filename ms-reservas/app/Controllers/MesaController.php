@@ -28,7 +28,6 @@ class MesaController
         }
     }
 
-    /** GET /mesas — lista las mesas; filtro opcional ?estado=. */
     public function listar(Request $peticion, Response $respuesta): Response
     {
         $consulta = Mesa::query()->orderBy('numero');
@@ -47,7 +46,6 @@ class MesaController
         return Respuesta::json($respuesta, 200, 'Mesas consultadas correctamente.', $mesas);
     }
 
-    /** GET /mesas/{id} */
     public function obtener(Request $peticion, Response $respuesta, array $args): Response
     {
         $mesa = $this->buscar((int) $args['id']);
@@ -55,7 +53,6 @@ class MesaController
         return Respuesta::json($respuesta, 200, 'Mesa consultada correctamente.', $mesa->to_array());
     }
 
-    /** POST /mesas — crea una mesa disponible. */
     public function crear(Request $peticion, Response $respuesta): Response
     {
         $datos = $this->validar_datos(Peticion::cuerpo($peticion));

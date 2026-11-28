@@ -8,9 +8,7 @@ use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Http\Server\RequestHandlerInterface as RequestHandler;
 
-/**
- * CORS según CORS_ALLOWED_ORIGIN (lista separada por comas, o *). Responde 200 a los preflight OPTIONS.
- */
+
 class Cors
 {
     private const ORIGENES_POR_DEFECTO = 'http://localhost,http://localhost:8080,http://127.0.0.1:8080';
