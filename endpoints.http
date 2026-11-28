@@ -51,6 +51,11 @@ Authorization: Bearer {{token}}
 GET {{reservas}}/salud
 Accept: application/json
 
+### Identificar la sesión actual
+GET {{reservas}}/sesion
+Accept: application/json
+Authorization: Bearer {{token}}
+
 ### Listar mesas
 GET {{reservas}}/mesas
 Accept: application/json
@@ -198,6 +203,11 @@ Authorization: Bearer {{token}}
 GET {{productos}}/salud
 Accept: application/json
 
+### Identificar la sesión actual
+GET {{productos}}/sesion
+Accept: application/json
+Authorization: Bearer {{token}}
+
 ### Listar categorías
 GET {{productos}}/categorias
 Accept: application/json
@@ -320,6 +330,11 @@ Authorization: Bearer {{token}}
 ### Salud del servicio de pedidos
 GET {{pedidos}}/salud
 Accept: application/json
+
+### Identificar la sesión actual
+GET {{pedidos}}/sesion
+Accept: application/json
+Authorization: Bearer {{token}}
 
 ### Listar pedidos
 GET {{pedidos}}/pedidos

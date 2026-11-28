@@ -36,7 +36,7 @@ Luego prepare las bases de datos y levante los cuatro servicios:
 .\iniciar_servicios.ps1
 ```
 
-El script crea cada `.env` a partir de `.env.example`, aplica el SQL de cada base cuando sea necesario y abre una ventana por servicio. Para detener un servicio, cierre su ventana.
+El script crea cada `.env` a partir de `.env.example`, aplica el SQL de cada base cuando sea necesario, prepara las cuentas MySQL de solo lectura y abre una ventana por servicio. Para detener un servicio, cierre su ventana.
 
 ## Autenticación
 
@@ -69,14 +69,14 @@ Usuarios iniciales:
 
 Las contraseñas se almacenan en texto plano en la base de datos, según el esquema del ejercicio.
 
-El token se genera con `random_bytes()`, queda asociado a una sola sesión activa y se revoca al ejecutar:
+El token se genera con `random_bytes()`, se almacena y compara directamente en texto plano —sin hash ni cifrado—, queda asociado a una sola sesión activa y se revoca al ejecutar:
 
 ```http
 POST http://127.0.0.1:8101/auth/logout
 Authorization: Bearer <token>
 ```
 
-Cada servicio protegido consulta `elcuervo_auth` para comprobar que el token exista, que la sesión esté activa y que el usuario siga activo. Un token ausente o inválido produce `401`; si la base de autenticación no está disponible, produce `503`.
+Cada servicio protegido consulta `elcuervo_auth` mediante una cuenta MySQL de solo lectura. Esa cuenta únicamente puede consultar la vista `usuarios_sesion`, que no expone la contraseña. `ms-pedidos` usa cuentas equivalentes para consultar mesas y productos sin poder modificarlos. Un token ausente o inválido produce `401`; si la base de autenticación no está disponible, produce `503`.
 
 ## Contrato de respuesta
 
@@ -100,10 +100,23 @@ Con los cuatro servicios activos:
 .\tests\PruebasAutenticacion.ps1
 ```
 
-La prueba verifica login, credenciales inválidas, validación del token, protección de los CRUD, identificación del usuario en `/sesion`, logout y revocación del token.
+La prueba verifica login por usuario y correo, credenciales inválidas, validación del token, protección de lecturas y mutaciones, esquemas Bearer incorrectos, identificación del usuario en `/sesion`, logout y revocación del token.
+
+La prueba integral crea bases temporales, ejecuta el CRUD de mesas, reservas, categorías, productos y pedidos, y elimina todo al finalizar:
+
+```powershell
+.\tests\PruebasIntegracionBackend.ps1
+```
+
+Los permisos de las cuentas de lectura se comprueban por separado:
+
+```powershell
+php .\tests\VerificarLectores.php
+```
 
 Las solicitudes de ejemplo están en [`endpoints.http`](endpoints.http). Después del login, copie el token devuelto en la variable `@token`.
 
 ## Documentación
 
-- [`endpoints.http`](endpoints.http): ejemplos de todas las operaciones principales.
+- [`docs/ENDPOINTS.md`](docs/ENDPOINTS.md): contrato de los 39 endpoints, cuerpos, filtros y errores.
+- [`endpoints.http`](endpoints.http): ejemplos ejecutables de todas las operaciones.

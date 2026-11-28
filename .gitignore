@@ -7,8 +7,10 @@ composer.lock
 storage/
 .playwright-mcp/
 
-# Documentación solo local (los .md no se suben al repositorio)
+# Documentación: se versionan README y docs/, pero no otros archivos Markdown.
 *.md
+!README.md
+!docs/*.md
 
 # Sistema operativo y editor
 .DS_Store
