@@ -35,6 +35,12 @@ function configurar_base_de_datos(): void
     $configurada = true;
 }
 
+/** Registra una conexión secundaria para consultar la base de ms-auth sin escribir en ella. */
+function agregar_conexion_lectura(string $nombre, string $variable_env, string $base_por_defecto): void
+{
+    capsule()->addConnection(parametros_conexion((string) Env::obtener($variable_env, $base_por_defecto)), $nombre);
+}
+
 /** Gestor único de Eloquent para el proceso (se crea la primera vez que se necesita). */
 function capsule(): Capsule
 {

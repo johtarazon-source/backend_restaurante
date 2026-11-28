@@ -3,26 +3,33 @@
 use App\Controllers\MesaController;
 use App\Controllers\ReservaController;
 use App\Controllers\SaludController;
+use App\Controllers\SesionController;
+use App\Middleware\Auth;
 use Slim\App;
+use Slim\Routing\RouteCollectorProxy;
 
 /**
- * Rutas del microservicio. Se amplían día a día (ver docs/PLAN_BACKEND.md).
+ * Rutas del microservicio. Las operaciones de negocio requieren un token Bearer válido.
  */
 return function (App $app): void {
     $app->get('/salud', SaludController::class);
 
-    // Mesas (día 4)
-    $app->get('/mesas', MesaController::class . ':listar');
-    $app->post('/mesas', MesaController::class . ':crear');
-    $app->get('/mesas/{id:[0-9]+}', MesaController::class . ':obtener');
-    $app->put('/mesas/{id:[0-9]+}', MesaController::class . ':editar');
-    $app->patch('/mesas/{id:[0-9]+}/estado', MesaController::class . ':cambiar_estado');
-    $app->get('/mesas/disponibles', ReservaController::class . ':listar_mesas_disponibles');
+    $app->group('', function (RouteCollectorProxy $protegidas): void {
+        $protegidas->get('/sesion', SesionController::class);
 
-    // Reservas (días 5 y 6)
-    $app->get('/reservas', ReservaController::class . ':listar');
-    $app->post('/reservas', ReservaController::class . ':crear');
-    $app->get('/reservas/{id:[0-9]+}', ReservaController::class . ':obtener');
-    $app->put('/reservas/{id:[0-9]+}', ReservaController::class . ':editar');
-    $app->patch('/reservas/{id:[0-9]+}/estado', ReservaController::class . ':cambiar_estado');
+        // Mesas
+        $protegidas->get('/mesas', MesaController::class . ':listar');
+        $protegidas->post('/mesas', MesaController::class . ':crear');
+        $protegidas->get('/mesas/{id:[0-9]+}', MesaController::class . ':obtener');
+        $protegidas->put('/mesas/{id:[0-9]+}', MesaController::class . ':editar');
+        $protegidas->patch('/mesas/{id:[0-9]+}/estado', MesaController::class . ':cambiar_estado');
+        $protegidas->get('/mesas/disponibles', ReservaController::class . ':listar_mesas_disponibles');
+
+        // Reservas
+        $protegidas->get('/reservas', ReservaController::class . ':listar');
+        $protegidas->post('/reservas', ReservaController::class . ':crear');
+        $protegidas->get('/reservas/{id:[0-9]+}', ReservaController::class . ':obtener');
+        $protegidas->put('/reservas/{id:[0-9]+}', ReservaController::class . ':editar');
+        $protegidas->patch('/reservas/{id:[0-9]+}/estado', ReservaController::class . ':cambiar_estado');
+    })->add(new Auth());
 };

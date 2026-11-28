@@ -7,6 +7,18 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 
 class Peticion
 {
+    /** Token Bearer de la cabecera Authorization ('' si no viene o el esquema no es Bearer). */
+    public static function token(Request $peticion): string
+    {
+        $partes = preg_split('/\s+/', trim($peticion->getHeaderLine('Authorization')), 2);
+
+        if ($partes === false || count($partes) !== 2 || strcasecmp($partes[0], 'Bearer') !== 0) {
+            return '';
+        }
+
+        return trim($partes[1]);
+    }
+
     /** Cuerpo JSON (o formulario) como arreglo; 400 si no es un JSON válido. */
     public static function cuerpo(Request $peticion): array
     {
