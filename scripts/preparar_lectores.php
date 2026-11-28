@@ -56,6 +56,13 @@ function leer_archivo_env(string $ruta): array
 
 function configuracion_de(string $servicio, string $clave, string $valor_por_defecto = ''): string
 {
+    $prefijo = strtoupper(str_replace('-', '_', $servicio)) . '_' . $clave;
+    $valorEspecifico = getenv($prefijo);
+
+    if ($valorEspecifico !== false && $valorEspecifico !== '') {
+        return $valorEspecifico;
+    }
+
     $raiz = dirname(__DIR__);
     $directorio = $raiz . '/' . $servicio;
     $archivos = [$directorio . '/.env', $directorio . '/.env.example'];
