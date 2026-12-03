@@ -1,6 +1,6 @@
 {
-    "name": "elcuervo/ms-reservas",
-    "description": "Microservicio de reservas - Restaurante El Cuervo",
+    "name": "losaraucos/ms-reservas",
+    "description": "Microservicio de reservas - Restaurante los Araucos",
     "type": "project",
     "require": {
         "php": ">=8.1",

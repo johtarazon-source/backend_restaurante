@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Usuario del sistema (tabla `usuarios` de elcuervo_auth).
+ * Usuario del sistema (tabla `usuarios` de losaraucos_auth).
  *
  * @property int $id
  * @property string $nombre

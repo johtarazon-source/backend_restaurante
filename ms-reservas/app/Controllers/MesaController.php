@@ -5,9 +5,11 @@ namespace App\Controllers;
 use App\Exceptions\AppException;
 use App\Exceptions\ConflictException;
 use App\Exceptions\NotFoundException;
+use App\Exceptions\ValidationException;
 use App\Models\Mesa;
 use App\Support\ErrorInterno;
 use App\Support\Peticion;
+use App\Support\PedidoSnapshot;
 use App\Support\Respuesta;
 use App\Support\Validator;
 use PDOException;
@@ -52,6 +54,25 @@ class MesaController
         $mesa = $this->buscar((int) $args['id']);
 
         return Respuesta::json($respuesta, 200, 'Mesa consultada correctamente.', $mesa->to_array());
+    }
+
+    public function snapshot_pedido(Request $peticion, Response $respuesta, array $args): Response
+    {
+        $mesa = $this->buscar((int) $args['id']);
+
+        if ($mesa->estado === 'fuera_servicio') {
+            throw new ValidationException(['mesa' => 'La mesa seleccionada está fuera de servicio.']);
+        }
+
+        $token = PedidoSnapshot::emitir('mesa', [
+            'id' => (int) $mesa->id,
+            'estado' => $mesa->estado,
+        ]);
+
+        return Respuesta::json($respuesta, 200, 'Instantánea de mesa emitida.', [
+            'token' => $token,
+            'expira_en_segundos' => 60,
+        ]);
     }
 
     public function crear(Request $peticion, Response $respuesta): Response

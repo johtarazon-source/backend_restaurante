@@ -9,12 +9,11 @@ use App\Exceptions\ConflictException;
 use App\Exceptions\NotFoundException;
 use App\Exceptions\ValidationException;
 use App\Models\DetallePedido;
-use App\Models\MesaReserva;
 use App\Models\Pedido;
-use App\Models\ProductoCatalogo;
 use App\Support\Decimal;
 use App\Support\ErrorInterno;
 use App\Support\Peticion;
+use App\Support\PedidoSnapshot;
 use App\Support\Respuesta;
 use App\Support\Validator;
 use DateTimeImmutable;
@@ -22,7 +21,6 @@ use PDOException;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 
-use function App\Config\agregar_conexion_lectura;
 use function App\Config\configurar_base_de_datos;
 
 class PedidoController
@@ -31,8 +29,6 @@ class PedidoController
     {
         try {
             configurar_base_de_datos();
-            agregar_conexion_lectura('reservas', 'DB_RESERVAS_DATABASE', 'elcuervo_reservas');
-            agregar_conexion_lectura('productos', 'DB_PRODUCTOS_DATABASE', 'elcuervo_productos');
         } catch (PDOException $excepcion) {
             ErrorInterno::registrar('ms-pedidos: base de datos no disponible', $excepcion);
 
@@ -80,22 +76,21 @@ class PedidoController
         $entrada = Peticion::cuerpo($peticion);
         $validador = new Validator($entrada);
         $mesaId = $validador->entero('mesa_id', 'La mesa', 1, 2147483647, true);
+        $mesaSnapshot = $validador->texto('mesa_snapshot', 'La instantánea de la mesa', 4096, true);
         $fecha = $validador->fecha('fecha', 'La fecha', true);
         $hora = $validador->hora('hora', 'La hora', true);
         $validador->verificar();
 
+        $this->validar_snapshot_mesa($mesaId, $mesaSnapshot);
         $this->validar_momento($fecha, $hora);
         $items = $this->validar_items($entrada['items'] ?? null);
-        $this->obtener_mesa($mesaId);
-        $productos = $this->obtener_productos(array_keys($items));
 
         try {
             $pedido = Pedido::query()->getConnection()->transaction(function () use (
                 $mesaId,
                 $fecha,
                 $hora,
-                $items,
-                $productos
+                $items
             ): Pedido {
                 $pedido = Pedido::create([
                     'mesa_id' => $mesaId,
@@ -108,17 +103,17 @@ class PedidoController
 
                 $totalCentavos = 0;
 
-                foreach ($items as $productoId => $cantidad) {
-                    $producto = $productos[$productoId];
-                    $subtotalCentavos = Decimal::aCentavos((string) $producto->precio) * $cantidad;
+                foreach ($items as $productoId => $item) {
+                    $cantidad = $item['cantidad'];
+                    $subtotalCentavos = Decimal::aCentavos($item['precio_unitario']) * $cantidad;
                     $totalCentavos += $subtotalCentavos;
 
                     DetallePedido::create([
                         'pedido_id' => $pedido->id,
                         'producto_id' => $productoId,
-                        'nombre_producto' => $producto->nombre,
+                        'nombre_producto' => $item['nombre_producto'],
                         'cantidad' => $cantidad,
-                        'precio_unitario' => (string) $producto->precio,
+                        'precio_unitario' => $item['precio_unitario'],
                         'subtotal' => Decimal::desdeCentavos($subtotalCentavos),
                     ]);
                 }
@@ -151,8 +146,7 @@ class PedidoController
         $productoId = $validador->entero('producto_id', 'El producto', 1, 2147483647, true);
         $cantidad = $validador->entero('cantidad', 'La cantidad', 1, 100, true);
         $validador->verificar();
-
-        $producto = $this->obtener_productos([$productoId])[$productoId];
+        $producto = $this->validar_producto_snapshot($entrada, $productoId);
 
         $pedido = Pedido::query()->getConnection()->transaction(function () use (
             $pedido,
@@ -169,13 +163,13 @@ class PedidoController
                 ->first();
 
             if ($detalle === null) {
-                $subtotalCentavos = Decimal::aCentavos((string) $producto->precio) * $cantidad;
+                $subtotalCentavos = Decimal::aCentavos($producto['precio_unitario']) * $cantidad;
                 DetallePedido::create([
                     'pedido_id' => $pedido->id,
                     'producto_id' => $productoId,
-                    'nombre_producto' => $producto->nombre,
+                    'nombre_producto' => $producto['nombre_producto'],
                     'cantidad' => $cantidad,
-                    'precio_unitario' => (string) $producto->precio,
+                    'precio_unitario' => $producto['precio_unitario'],
                     'subtotal' => Decimal::desdeCentavos($subtotalCentavos),
                 ]);
             } else {
@@ -307,6 +301,7 @@ class PedidoController
 
             try {
                 $validador->verificar();
+                $producto = $this->validar_producto_snapshot($item, $productoId);
             } catch (ValidationException $excepcion) {
                 foreach (($excepcion->get_errores() ?? []) as $campo => $mensaje) {
                     $errores["items.{$indice}.{$campo}"] = $mensaje;
@@ -315,11 +310,23 @@ class PedidoController
                 continue;
             }
 
-            $normalizados[$productoId] = ($normalizados[$productoId] ?? 0) + $cantidad;
+            if (isset($normalizados[$productoId])) {
+                if (
+                    $normalizados[$productoId]['nombre_producto'] !== $producto['nombre_producto']
+                    || $normalizados[$productoId]['precio_unitario'] !== $producto['precio_unitario']
+                ) {
+                    $errores["items.{$indice}"] = 'Los datos del mismo producto deben coincidir en todo el pedido.';
+                    continue;
+                }
+
+                $normalizados[$productoId]['cantidad'] += $cantidad;
+            } else {
+                $normalizados[$productoId] = $producto + ['cantidad' => $cantidad];
+            }
         }
 
-        foreach ($normalizados as $cantidad) {
-            if ($cantidad > 100) {
+        foreach ($normalizados as $producto) {
+            if ($producto['cantidad'] > 100) {
                 $errores['items'] = 'La cantidad total de un producto no puede superar 100.';
             }
         }
@@ -347,68 +354,46 @@ class PedidoController
         }
     }
 
-    private function obtener_mesa(int $mesaId): MesaReserva
+    private function validar_snapshot_mesa(int $mesaId, string $token): void
     {
-        try {
-            $mesa = MesaReserva::query()->find($mesaId);
-        } catch (PDOException $excepcion) {
-            ErrorInterno::registrar('ms-pedidos: base de reservas no disponible', $excepcion);
+        $datos = PedidoSnapshot::verificar($token, 'ms-reservas', 'mesa');
 
-            throw new AppException('El servicio de reservas no está disponible en este momento.', 503);
+        if (
+            $datos === null
+            || !is_int($datos['id'] ?? null)
+            || $datos['id'] !== $mesaId
+            || !in_array($datos['estado'] ?? null, ['disponible', 'reservada', 'ocupada'], true)
+        ) {
+            throw new ValidationException(['mesa_snapshot' => 'La instantánea de la mesa es inválida, venció o no corresponde a la mesa.']);
         }
-
-        if ($mesa === null) {
-            throw new ValidationException(['mesa_id' => 'La mesa seleccionada no existe.']);
-        }
-
-        if ($mesa->estado === 'fuera_servicio') {
-            throw new ValidationException(['mesa_id' => 'La mesa seleccionada está fuera de servicio.']);
-        }
-
-        return $mesa;
     }
 
-    /** @param array<int, int> $productoIds */
-    private function obtener_productos(array $productoIds): array
+    private function validar_producto_snapshot(array $entrada, int $productoId): array
     {
-        try {
-            $productos = ProductoCatalogo::query()
-                ->whereIn('id', $productoIds)
-                ->get()
-                ->keyBy('id');
-        } catch (PDOException $excepcion) {
-            ErrorInterno::registrar('ms-pedidos: base de productos no disponible', $excepcion);
+        $validador = new Validator($entrada);
+        $token = $validador->texto('producto_snapshot', 'La instantánea del producto', 4096, true);
+        $validador->verificar();
+        $datos = PedidoSnapshot::verificar((string) $token, 'ms-productos', 'producto');
 
-            throw new AppException('El servicio de productos no está disponible en este momento.', 503);
+        if (
+            $datos === null
+            || !is_int($datos['id'] ?? null)
+            || $datos['id'] !== $productoId
+            || ($datos['disponible'] ?? null) !== true
+            || !is_string($datos['nombre_producto'] ?? null)
+            || mb_strlen($datos['nombre_producto']) > 150
+            || !is_string($datos['precio_unitario'] ?? null)
+        ) {
+            throw new ValidationException(['producto_snapshot' => 'La instantánea del producto es inválida, venció o no corresponde al producto.']);
         }
 
-        $errores = [];
+        $precio = Decimal::normalizar($datos['precio_unitario']);
 
-        foreach ($productoIds as $productoId) {
-            $producto = $productos->get($productoId);
-
-            if ($producto === null) {
-                $errores["items.producto_id.{$productoId}"] = 'El producto seleccionado no existe.';
-                continue;
-            }
-
-            if (!$producto->disponible) {
-                $errores["items.producto_id.{$productoId}"] = 'El producto seleccionado no está disponible.';
-                continue;
-            }
-
-            $precio = Decimal::normalizar((string) $producto->precio);
-
-            if ($precio === null || Decimal::aCentavos($precio) <= 0) {
-                $errores["items.producto_id.{$productoId}"] = 'El producto seleccionado tiene un precio inválido.';
-            }
+        if ($precio === null || Decimal::aCentavos($precio) <= 0) {
+            throw new ValidationException(['producto_snapshot' => 'La instantánea contiene un precio inválido.']);
         }
 
-        if ($errores !== []) {
-            throw new ValidationException($errores);
-        }
-
-        return $productos->all();
+        return ['nombre_producto' => $datos['nombre_producto'], 'precio_unitario' => $precio];
     }
 
     private function validar_filtros(Request $peticion): array

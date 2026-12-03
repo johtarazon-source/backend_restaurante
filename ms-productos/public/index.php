@@ -37,7 +37,7 @@ $errores->setDefaultErrorHandler(function (Request $peticion, Throwable $excepci
         $codigo = $excepcion->get_codigo_estado();
 
         if ($codigo === 401) {
-            $respuesta = $respuesta->withHeader('WWW-Authenticate', 'Bearer realm="El Cuervo"');
+            $respuesta = $respuesta->withHeader('WWW-Authenticate', 'Bearer realm="Restaurante los Araucos"');
         }
 
         return Respuesta::json($respuesta, $codigo, $excepcion->getMessage(), $excepcion->get_errores(), false);

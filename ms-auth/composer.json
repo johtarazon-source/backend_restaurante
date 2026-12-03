@@ -1,6 +1,6 @@
 {
-    "name": "elcuervo/ms-auth",
-    "description": "Microservicio de autenticación - Restaurante El Cuervo",
+    "name": "losaraucos/ms-auth",
+    "description": "Microservicio de autenticación - Restaurante los Araucos",
     "type": "project",
     "require": {
         "php": ">=8.1",

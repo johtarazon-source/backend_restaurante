@@ -12,6 +12,7 @@ use Slim\Routing\RouteCollectorProxy;
  */
 return function (App $app): void {
     $app->get('/salud', SaludController::class);
+    $app->post('/sesion/logout', SesionController::class . ':cerrar');
 
     $app->group('', function (RouteCollectorProxy $protegidas): void {
         $protegidas->get('/sesion', SesionController::class);

@@ -13,6 +13,6 @@ class SaludController
     {
         $servicio = basename(dirname(__DIR__, 2));
 
-        return Respuesta::json($respuesta, 200, "{$servicio} operativo.", ['servicio' => $servicio, 'restaurante' => 'El Cuervo']);
+        return Respuesta::json($respuesta, 200, "{$servicio} operativo.", ['servicio' => $servicio, 'restaurante' => 'Restaurante los Araucos']);
     }
 }

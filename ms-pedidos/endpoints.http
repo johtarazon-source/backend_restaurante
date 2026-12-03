@@ -1,0 +1,100 @@
+@baseUrl = http://127.0.0.1:8104
+@token = token-devuelto-por-ms-auth
+@pedidoId = 1
+@detalleId = 1
+@mesaSnapshot = token-devuelto-por-ms-reservas
+@productoSnapshot = token-devuelto-por-ms-productos
+@producto2Snapshot = token-del-segundo-producto
+
+### Salud
+GET {{baseUrl}}/salud
+Accept: application/json
+
+### Consultar sesion
+GET {{baseUrl}}/sesion
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Listar pedidos
+GET {{baseUrl}}/pedidos
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Filtrar pedidos por fecha, mesa y estado
+GET {{baseUrl}}/pedidos?fecha=2030-12-10&mesa_id=1&estado=pendiente
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Consultar pedido con sus detalles
+GET {{baseUrl}}/pedidos/{{pedidoId}}
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Crear pedido
+# Obtenga mesaSnapshot desde ms-reservas y cada productoSnapshot desde ms-productos.
+# El frontend coordina esas solicitudes; ms-pedidos no consulta otros microservicios.
+POST {{baseUrl}}/pedidos
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{token}}
+
+{
+  "mesa_id": 1,
+  "mesa_snapshot": "{{mesaSnapshot}}",
+  "fecha": "2030-12-10",
+  "hora": "20:00:00",
+  "items": [
+    {
+      "producto_id": 1,
+      "producto_snapshot": "{{productoSnapshot}}",
+      "cantidad": 1
+    },
+    {
+      "producto_id": 2,
+      "producto_snapshot": "{{producto2Snapshot}}",
+      "cantidad": 2
+    }
+  ]
+}
+
+### Agregar producto a un pedido pendiente
+POST {{baseUrl}}/pedidos/{{pedidoId}}/items
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{token}}
+
+{
+  "producto_id": 3,
+  "producto_snapshot": "{{productoSnapshot}}",
+  "cantidad": 1
+}
+
+### Modificar cantidad de un item
+PUT {{baseUrl}}/pedidos/{{pedidoId}}/items/{{detalleId}}
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{token}}
+
+{
+  "cantidad": 3
+}
+
+### Eliminar item de un pedido
+DELETE {{baseUrl}}/pedidos/{{pedidoId}}/items/{{detalleId}}
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Cambiar estado del pedido
+PATCH {{baseUrl}}/pedidos/{{pedidoId}}/estado
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{token}}
+
+{
+  "estado": "en_preparacion"
+}
+
+### Cerrar sesion local en este servicio
+POST {{baseUrl}}/sesion/logout
+Accept: application/json
+Authorization: Bearer {{token}}

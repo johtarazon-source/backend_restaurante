@@ -1,11 +1,11 @@
 <#
 .SYNOPSIS
-    Prepara las bases de datos y levanta los 4 microservicios de El Cuervo con el servidor embebido de PHP.
+    Prepara las bases de datos y levanta los 4 microservicios de Restaurante los Araucos con el servidor embebido de PHP.
 
 .DESCRIPTION
     ms-auth :8101 | ms-reservas :8102 | ms-productos :8103 | ms-pedidos :8104
-    Primero ejecuta scripts/preparar_bd.php de cada servicio, crea las cuentas MySQL de solo lectura
-    y luego abre una ventana por servicio (ciérrela para detenerlo). Requiere "composer install" y un
+    Primero ejecuta scripts/preparar_bd.php de cada servicio y luego abre una ventana por servicio
+    (ciérrela para detenerlo). Requiere "composer install" y un
     .env (copiado de .env.example) en cada carpeta ms-*. Si un puerto ya está en uso, no lanza ese servicio.
 
 .EXAMPLE
@@ -50,11 +50,30 @@ foreach ($servicio in $servicios.GetEnumerator()) {
     Pop-Location
 }
 
-& $Php (Join-Path $PSScriptRoot 'scripts/preparar_lectores.php')
+$tokenSecrets = @(
+foreach ($servicio in $servicios.GetEnumerator()) {
+    $envPath = Join-Path (Join-Path $PSScriptRoot $servicio.Key) '.env'
+    if (-not (Test-Path (Join-Path (Join-Path $PSScriptRoot $servicio.Key) 'vendor/autoload.php'))) {
+        continue
+    }
 
-if ($LASTEXITCODE -ne 0) {
-    throw 'No se pudieron preparar las cuentas MySQL de solo lectura.'
+    $linea = Get-Content $envPath | Where-Object { $_ -match '^\s*TOKEN_SECRET\s*=' } | Select-Object -First 1
+    $secreto = if ($null -eq $linea) { '' } else { ($linea -replace '^\s*TOKEN_SECRET\s*=\s*', '').Trim() }
+    $secreto = $secreto.Trim([char[]]@(34, 39))
+
+    if ($secreto.Length -lt 32) {
+        throw "$($servicio.Key): defina TOKEN_SECRET con al menos 32 caracteres en su .env."
+    }
+
+    $secreto
 }
+)
+
+if (@($tokenSecrets | Select-Object -Unique).Count -ne 1) {
+    throw 'Los cuatro microservicios deben tener el mismo TOKEN_SECRET.'
+}
+
+$env:TOKEN_SECRET = $tokenSecrets[0]
 
 foreach ($servicio in $servicios.GetEnumerator()) {
     $carpeta = Join-Path $PSScriptRoot $servicio.Key

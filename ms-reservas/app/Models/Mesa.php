@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Mesa del restaurante (tabla `mesas` de elcuervo_reservas).
+ * Mesa del restaurante (tabla `mesas` de losaraucos_reservas).
  *
  * @property int $id
  * @property string $numero

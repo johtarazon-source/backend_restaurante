@@ -1,6 +1,6 @@
 {
-    "name": "elcuervo/ms-productos",
-    "description": "Microservicio de productos - Restaurante El Cuervo",
+    "name": "losaraucos/ms-productos",
+    "description": "Microservicio de productos - Restaurante los Araucos",
     "type": "project",
     "require": {
         "php": ">=8.1",

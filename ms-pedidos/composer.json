@@ -1,6 +1,6 @@
 {
-    "name": "elcuervo/ms-pedidos",
-    "description": "Microservicio de pedidos - Restaurante El Cuervo",
+    "name": "losaraucos/ms-pedidos",
+    "description": "Microservicio de pedidos - Restaurante los Araucos",
     "type": "project",
     "require": {
         "php": ">=8.1",

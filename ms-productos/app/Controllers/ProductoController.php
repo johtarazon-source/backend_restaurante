@@ -7,10 +7,12 @@ namespace App\Controllers;
 use App\Exceptions\AppException;
 use App\Exceptions\ConflictException;
 use App\Exceptions\NotFoundException;
+use App\Exceptions\ValidationException;
 use App\Models\Categoria;
 use App\Models\Producto;
 use App\Support\ErrorInterno;
 use App\Support\Peticion;
+use App\Support\PedidoSnapshot;
 use App\Support\Respuesta;
 use App\Support\Validator;
 use PDOException;
@@ -65,6 +67,27 @@ class ProductoController
         }
 
         return Respuesta::json($respuesta, 200, 'Producto consultado correctamente.', $producto->to_array());
+    }
+
+    public function snapshot_pedido(Request $peticion, Response $respuesta, array $args): Response
+    {
+        $producto = $this->buscar((int) $args['id']);
+
+        if (!$producto->disponible) {
+            throw new ValidationException(['disponible' => 'El producto seleccionado no está disponible.']);
+        }
+
+        $token = PedidoSnapshot::emitir('producto', [
+            'id' => (int) $producto->id,
+            'nombre_producto' => $producto->nombre,
+            'precio_unitario' => (string) $producto->precio,
+            'disponible' => true,
+        ]);
+
+        return Respuesta::json($respuesta, 200, 'Instantánea de producto emitida.', [
+            'token' => $token,
+            'expira_en_segundos' => 60,
+        ]);
     }
 
     public function crear(Request $peticion, Response $respuesta): Response

@@ -31,23 +31,15 @@ function configurar_base_de_datos(): void
     asegurar_esquema();
 
     capsule()->addConnection(parametros_conexion((string) Env::obtener('DB_DATABASE', '')));
+    capsule()->getConnection()->statement(
+        'CREATE TABLE IF NOT EXISTS sesiones_revocadas (
+            jti CHAR(36) NOT NULL PRIMARY KEY,
+            expires_at DATETIME NOT NULL,
+            INDEX idx_sesiones_revocadas_expira (expires_at)
+        ) ENGINE=InnoDB'
+    );
 
     $configurada = true;
-}
-
-/** Registra una conexión secundaria con una cuenta MySQL de solo lectura. */
-function agregar_conexion_lectura(string $nombre, string $variable_env, string $base_por_defecto): void
-{
-    $usuarios = ['auth' => 'elcuervo_lector_auth'];
-    $contrasenas = ['auth' => 'elcuervo_lector'];
-    $prefijo = 'DB_' . strtoupper($nombre);
-    $usuario = (string) Env::obtener($prefijo . '_USERNAME', $usuarios[$nombre] ?? 'root');
-    $contrasena = (string) Env::obtener($prefijo . '_PASSWORD', $contrasenas[$nombre] ?? '');
-
-    capsule()->addConnection(
-        parametros_conexion((string) Env::obtener($variable_env, $base_por_defecto), $usuario, $contrasena),
-        $nombre
-    );
 }
 
 /** Gestor único de Eloquent para el proceso (se crea la primera vez que se necesita). */

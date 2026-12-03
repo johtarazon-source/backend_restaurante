@@ -8,6 +8,7 @@ use App\Models\Usuario;
 use App\Support\ErrorInterno;
 use App\Support\Peticion;
 use App\Support\Respuesta;
+use App\Support\Token;
 use App\Support\Validator;
 use PDOException;
 use Psr\Http\Message\ResponseInterface as Response;
@@ -61,13 +62,13 @@ class AuthController
             throw new UnauthorizedException('El usuario está inactivo.');
         }
 
-        // Un nuevo inicio de sesión reemplaza el token anterior (un solo token por usuario).
-        $usuario->token = bin2hex(random_bytes(32));
+        $token = Token::emitir($usuario->to_array());
+        $usuario->token = $token['jti'];
         $usuario->sesion_activa = true;
         $usuario->save();
 
         return Respuesta::json($respuesta, 200, 'Inicio de sesión exitoso.', [
-            'token' => $usuario->token,
+            'token' => $token['token'],
             'usuario' => $usuario->to_array(),
         ]);
     }
@@ -98,11 +99,17 @@ class AuthController
         $token = Peticion::token($peticion);
 
         if ($token === '') {
-            throw new UnauthorizedException('Falta el token de autenticación (Authorization: Bearer <token>).');
+            throw new UnauthorizedException('Falta el token de autenticació');
+        }
+
+        $claims = Token::verificar($token);
+
+        if ($claims === null) {
+            throw new UnauthorizedException('Token inválido o sesión no activa.');
         }
 
         $usuario = Usuario::query()
-            ->where('token', $token)
+            ->where('token', $claims['jti'])
             ->where('sesion_activa', true)
             ->where('estado', 'activo')
             ->first();

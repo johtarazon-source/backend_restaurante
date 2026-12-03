@@ -1,0 +1,132 @@
+@baseUrl = http://127.0.0.1:8102
+@token = token-devuelto-por-ms-auth
+@mesaId = 1
+@reservaId = 1
+
+### Salud
+GET {{baseUrl}}/salud
+Accept: application/json
+
+### Consultar sesion
+GET {{baseUrl}}/sesion
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Listar mesas
+GET {{baseUrl}}/mesas
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Filtrar mesas por estado
+GET {{baseUrl}}/mesas?estado=disponible
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Consultar mesa
+GET {{baseUrl}}/mesas/{{mesaId}}
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Emitir instantanea firmada de mesa para un pedido
+GET {{baseUrl}}/mesas/{{mesaId}}/snapshot-pedido
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Crear mesa
+POST {{baseUrl}}/mesas
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{token}}
+
+{
+  "numero": "MESA-HTTP-01",
+  "capacidad": 6
+}
+
+### Editar mesa
+PUT {{baseUrl}}/mesas/{{mesaId}}
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{token}}
+
+{
+  "numero": "MESA-1",
+  "capacidad": 4
+}
+
+### Cambiar estado de mesa
+PATCH {{baseUrl}}/mesas/{{mesaId}}/estado
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{token}}
+
+{
+  "estado": "ocupada"
+}
+
+### Consultar mesas disponibles para una fecha, hora y capacidad
+GET {{baseUrl}}/mesas/disponibles?fecha=2030-12-10&hora=19:00:00&cantidad_personas=4
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Listar reservas
+GET {{baseUrl}}/reservas
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Filtrar reservas por fecha, cliente y estado
+GET {{baseUrl}}/reservas?fecha=2030-12-10&cliente=Carlos&estado=confirmada
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Consultar reserva
+GET {{baseUrl}}/reservas/{{reservaId}}
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Crear reserva
+POST {{baseUrl}}/reservas
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{token}}
+
+{
+  "nombre_cliente": "Ana Torres",
+  "telefono_cliente": "3009876543",
+  "cantidad_personas": 4,
+  "fecha": "2030-12-10",
+  "hora": "19:00:00",
+  "observaciones": "Mesa junto a la ventana",
+  "mesa_id": 1
+}
+
+### Editar reserva
+PUT {{baseUrl}}/reservas/{{reservaId}}
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{token}}
+
+{
+  "nombre_cliente": "Ana Torres",
+  "telefono_cliente": "3009876543",
+  "cantidad_personas": 2,
+  "fecha": "2030-12-10",
+  "hora": "20:00:00",
+  "observaciones": "Sin cambios de mesa",
+  "mesa_id": 1
+}
+
+### Cambiar estado de reserva
+PATCH {{baseUrl}}/reservas/{{reservaId}}/estado
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{token}}
+
+{
+  "estado": "confirmada"
+}
+
+### Cerrar sesion local en este servicio
+POST {{baseUrl}}/sesion/logout
+Accept: application/json
+Authorization: Bearer {{token}}

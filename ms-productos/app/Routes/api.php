@@ -13,6 +13,7 @@ use Slim\Routing\RouteCollectorProxy;
  */
 return function (App $app): void {
     $app->get('/salud', SaludController::class);
+    $app->post('/sesion/logout', SesionController::class . ':cerrar');
 
     $app->group('', function (RouteCollectorProxy $protegidas): void {
         $protegidas->get('/sesion', SesionController::class);
@@ -27,6 +28,7 @@ return function (App $app): void {
         // Productos
         $protegidas->get('/productos', ProductoController::class . ':listar');
         $protegidas->post('/productos', ProductoController::class . ':crear');
+        $protegidas->get('/productos/{id:[0-9]+}/snapshot-pedido', ProductoController::class . ':snapshot_pedido');
         $protegidas->get('/productos/{id:[0-9]+}', ProductoController::class . ':obtener');
         $protegidas->put('/productos/{id:[0-9]+}', ProductoController::class . ':editar');
         $protegidas->patch('/productos/{id:[0-9]+}/disponibilidad', ProductoController::class . ':cambiar_disponibilidad');

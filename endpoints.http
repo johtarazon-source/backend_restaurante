@@ -14,10 +14,9 @@
 @reservaId = 1
 @pedidoId = 1
 @detalleId = 1
-
-### ============================================================
-### ms-auth
-### ============================================================
+@mesaSnapshot = token-devuelto-por-ms-reservas
+@productoSnapshot = token-devuelto-por-ms-productos
+@producto2Snapshot = token-del-segundo-producto
 
 ### Salud del servicio de autenticación
 GET {{auth}}/salud
@@ -43,6 +42,21 @@ POST {{auth}}/auth/logout
 Accept: application/json
 Authorization: Bearer {{token}}
 
+### Cerrar sesión localmente en reservas, productos y pedidos
+POST {{reservas}}/sesion/logout
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+POST {{productos}}/sesion/logout
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+POST {{pedidos}}/sesion/logout
+Accept: application/json
+Authorization: Bearer {{token}}
+
 ### ============================================================
 ### ms-reservas
 ### ============================================================
@@ -53,6 +67,11 @@ Accept: application/json
 
 ### Identificar la sesión actual
 GET {{reservas}}/sesion
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Revocar token en reservas (el coordinador también lo llama en productos y pedidos)
+POST {{reservas}}/sesion/logout
 Accept: application/json
 Authorization: Bearer {{token}}
 
@@ -68,6 +87,11 @@ Authorization: Bearer {{token}}
 
 ### Consultar una mesa
 GET {{reservas}}/mesas/{{mesaId}}
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Obtener una instantánea firmada de la mesa para crear pedidos
+GET {{reservas}}/mesas/{{mesaId}}/snapshot-pedido
 Accept: application/json
 Authorization: Bearer {{token}}
 
@@ -208,6 +232,11 @@ GET {{productos}}/sesion
 Accept: application/json
 Authorization: Bearer {{token}}
 
+### Revocar token en productos
+POST {{productos}}/sesion/logout
+Accept: application/json
+Authorization: Bearer {{token}}
+
 ### Listar categorías
 GET {{productos}}/categorias
 Accept: application/json
@@ -267,6 +296,11 @@ Authorization: Bearer {{token}}
 
 ### Consultar un producto
 GET {{productos}}/productos/{{productoId}}
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Obtener una instantánea firmada del producto para pedidos
+GET {{productos}}/productos/{{productoId}}/snapshot-pedido
 Accept: application/json
 Authorization: Bearer {{token}}
 
@@ -336,6 +370,11 @@ GET {{pedidos}}/sesion
 Accept: application/json
 Authorization: Bearer {{token}}
 
+### Revocar token en pedidos
+POST {{pedidos}}/sesion/logout
+Accept: application/json
+Authorization: Bearer {{token}}
+
 ### Listar pedidos
 GET {{pedidos}}/pedidos
 Accept: application/json
@@ -369,15 +408,18 @@ Authorization: Bearer {{token}}
 
 {
   "mesa_id": 1,
+  "mesa_snapshot": "{{mesaSnapshot}}",
   "fecha": "2026-12-10",
   "hora": "20:00:00",
   "items": [
     {
       "producto_id": 1,
+      "producto_snapshot": "{{productoSnapshot}}",
       "cantidad": 1
     },
     {
       "producto_id": 2,
+      "producto_snapshot": "{{producto2Snapshot}}",
       "cantidad": 2
     }
   ]
@@ -391,6 +433,7 @@ Authorization: Bearer {{token}}
 
 {
   "producto_id": 3,
+  "producto_snapshot": "{{productoSnapshot}}",
   "cantidad": 1
 }
 

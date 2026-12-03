@@ -1,0 +1,118 @@
+@baseUrl = http://127.0.0.1:8103
+@token = token-devuelto-por-ms-auth
+@categoriaId = 1
+@productoId = 1
+
+### Salud
+GET {{baseUrl}}/salud
+Accept: application/json
+
+### Consultar sesion
+GET {{baseUrl}}/sesion
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Listar categorias
+GET {{baseUrl}}/categorias
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Consultar categoria
+GET {{baseUrl}}/categorias/{{categoriaId}}
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Crear categoria
+POST {{baseUrl}}/categorias
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{token}}
+
+{
+  "nombre": "Bebidas HTTP",
+  "descripcion": "Categoria de ejemplo"
+}
+
+### Editar categoria
+PUT {{baseUrl}}/categorias/{{categoriaId}}
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{token}}
+
+{
+  "nombre": "Entradas y bebidas",
+  "descripcion": "Productos de entrada y bebidas"
+}
+
+### Eliminar categoria (solo si no tiene productos)
+DELETE {{baseUrl}}/categorias/{{categoriaId}}
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Listar productos
+GET {{baseUrl}}/productos
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Filtrar productos por categoria, disponibilidad o busqueda
+GET {{baseUrl}}/productos?categoria_id=1&disponible=true&buscar=Hamburguesa
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Consultar producto
+GET {{baseUrl}}/productos/{{productoId}}
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Emitir instantanea firmada de producto disponible para un pedido
+GET {{baseUrl}}/productos/{{productoId}}/snapshot-pedido
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Crear producto
+POST {{baseUrl}}/productos
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{token}}
+
+{
+  "nombre": "Jugo de mango HTTP",
+  "descripcion": "Jugo natural de mango",
+  "precio": 9500.50,
+  "disponible": true,
+  "categoria_id": 2
+}
+
+### Editar producto
+PUT {{baseUrl}}/productos/{{productoId}}
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{token}}
+
+{
+  "nombre": "Hamburguesa Especial",
+  "descripcion": "Hamburguesa con queso, tocineta y papas",
+  "precio": 29500.00,
+  "disponible": true,
+  "categoria_id": 3
+}
+
+### Cambiar disponibilidad
+PATCH {{baseUrl}}/productos/{{productoId}}/disponibilidad
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{token}}
+
+{
+  "disponible": false
+}
+
+### Eliminar producto
+DELETE {{baseUrl}}/productos/{{productoId}}
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Cerrar sesion local en este servicio
+POST {{baseUrl}}/sesion/logout
+Accept: application/json
+Authorization: Bearer {{token}}

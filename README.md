@@ -1,17 +1,17 @@
-# El Cuervo — Backend (microservicios)
+# Restaurante los Araucos — Backend (microservicios)
 
-Backend del sistema de reservas de mesas y pedidos del restaurante **El Cuervo**, construido con PHP 8, Slim 4 y Eloquent. La API expone sus operaciones en JSON y utiliza un token Bearer simple para autenticar las solicitudes.
+Backend del sistema de reservas de mesas y pedidos del restaurante **Restaurante los Araucos**, construido con PHP 8, Slim 4 y Eloquent. La API expone sus operaciones en JSON y autentica las solicitudes con tokens Bearer firmados.
 
 ## Microservicios
 
 | Servicio | Puerto | Base de datos | Responsabilidad |
 |---|---:|---|---|
-| `ms-auth` | 8101 | `elcuervo_auth` | Login, logout y validación de tokens |
-| `ms-reservas` | 8102 | `elcuervo_reservas` | Mesas, reservas y disponibilidad |
-| `ms-productos` | 8103 | `elcuervo_productos` | Categorías y productos del menú |
-| `ms-pedidos` | 8104 | `elcuervo_pedidos` | Pedidos y sus detalles |
+| `ms-auth` | 8101 | `losaraucos_auth` | Login, logout y validación de tokens |
+| `ms-reservas` | 8102 | `losaraucos_reservas` | Mesas, reservas y disponibilidad |
+| `ms-productos` | 8103 | `losaraucos_productos` | Categorías y productos del menú |
+| `ms-pedidos` | 8104 | `losaraucos_pedidos` | Pedidos y sus detalles |
 
-Cada servicio conserva su propia base de datos. `ms-pedidos` consulta las bases de reservas y productos en modo de solo lectura para validar mesas, precios y disponibilidad. Ningún microservicio llama por HTTP a otro.
+Cada servicio conserva su propia base de datos y su estructura Slim/Eloquent (`app/Config`, `Controllers`, `Models`, `Middleware`, `Routes`, `Support`, `public`, `database` y `scripts`). No hay lecturas ni escrituras entre bases y los microservicios no se llaman entre sí; el frontend, mantenido en otro repositorio, coordina las operaciones.
 
 ## Requisitos
 
@@ -36,7 +36,7 @@ Luego prepare las bases de datos y levante los cuatro servicios:
 .\iniciar_servicios.ps1
 ```
 
-El script crea cada `.env` a partir de `.env.example`, aplica el SQL de cada base cuando sea necesario, prepara las cuentas MySQL de solo lectura y abre una ventana por servicio. Para detener un servicio, cierre su ventana.
+Configure en los cuatro archivos `.env` el mismo `TOKEN_SECRET`, generado aleatoriamente y de al menos 32 caracteres. No use una clave de producción en el repositorio. El script crea cada `.env` a partir de `.env.example`, aplica el SQL de cada base cuando sea necesario y abre una ventana por servicio. Para detener un servicio, cierre su ventana.
 
 ## Autenticación
 
@@ -69,14 +69,16 @@ Usuarios iniciales:
 
 Las contraseñas se almacenan en texto plano en la base de datos, según el esquema del ejercicio.
 
-El token se genera con `random_bytes()`, se almacena y compara directamente en texto plano —sin hash ni cifrado—, queda asociado a una sola sesión activa y se revoca al ejecutar:
+El token se firma con HMAC-SHA256 usando `TOKEN_SECRET`, expira en ocho horas y se almacena en `ms-auth` únicamente su identificador de sesión. Cada microservicio valida localmente la firma y mantiene una lista de revocación en su propia base. El token incluye solo los datos públicos del usuario.
 
 ```http
 POST http://127.0.0.1:8101/auth/logout
 Authorization: Bearer <token>
 ```
 
-Cada servicio protegido consulta `elcuervo_auth` mediante una cuenta MySQL de solo lectura. Esa cuenta únicamente puede consultar la vista `usuarios_sesion`, que no expone la contraseña. `ms-pedidos` usa cuentas equivalentes para consultar mesas y productos sin poder modificarlos. Un token ausente o inválido produce `401`; si la base de autenticación no está disponible, produce `503`.
+Ese endpoint revoca la sesión en `ms-auth`. Como las bases están aisladas, el frontend también debe llamar `POST /sesion/logout` en `ms-reservas`, `ms-productos` y `ms-pedidos`; los cierres locales son idempotentes para permitir reintentos. Si alguno falla, el frontend debe informar que el cierre global quedó incompleto y reintentar. Antes de iniciar una sesión nueva para reemplazar un token, el coordinador debe revocar el token anterior localmente en los servicios de negocio. Todos los `.env` deben compartir exactamente la misma clave.
+
+`ms-pedidos` no puede consultar las mesas ni el catálogo. Antes de crear un pedido, el frontend obtiene instantáneas firmadas de `GET /mesas/{id}/snapshot-pedido` y `GET /productos/{id}/snapshot-pedido` y envía esos tokens a `ms-pedidos`. Las instantáneas expiran en 60 segundos; pedidos verifica las firmas y calcula los totales sin acceso a las otras bases.
 
 ## Contrato de respuesta
 
@@ -108,15 +110,18 @@ La prueba integral crea bases temporales, ejecuta el CRUD de mesas, reservas, ca
 .\tests\PruebasIntegracionBackend.ps1
 ```
 
-Los permisos de las cuentas de lectura se comprueban por separado:
+La prueba de extremo a extremo reproduce las operaciones que ejecuta el frontend contra los cuatro microservicios, comprueba la forma exacta de cada respuesta y verifica que todas las rutas que consume el frontend existan en el backend:
 
 ```powershell
-php .\tests\VerificarLectores.php
+.\tests\PruebasE2EFrontend.ps1
 ```
+
+Levanta los servicios en los puertos `18101`-`18104` sobre bases de datos temporales, por lo que no interfiere con los servicios de `8101`-`8104`. El detalle de los casos está en [`docs/QA_E2E.md`](docs/QA_E2E.md).
 
 Las solicitudes de ejemplo están en [`endpoints.http`](endpoints.http). Después del login, copie el token devuelto en la variable `@token`.
 
 ## Documentación
 
-- [`docs/ENDPOINTS.md`](docs/ENDPOINTS.md): contrato de los 39 endpoints, cuerpos, filtros y errores.
+- [`docs/ENDPOINTS.md`](docs/ENDPOINTS.md): contrato de los endpoints, cuerpos, filtros y errores.
+- [`docs/QA_E2E.md`](docs/QA_E2E.md): matriz de las pruebas de extremo a extremo y su relación con las pantallas del frontend.
 - [`endpoints.http`](endpoints.http): ejemplos ejecutables de todas las operaciones.
