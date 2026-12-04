@@ -5,6 +5,7 @@
 @mesaSnapshot = token-devuelto-por-ms-reservas
 @productoSnapshot = token-devuelto-por-ms-productos
 @producto2Snapshot = token-del-segundo-producto
+@producto3Snapshot = token-del-producto-3
 
 ### Salud
 GET {{baseUrl}}/salud
@@ -31,7 +32,8 @@ Accept: application/json
 Authorization: Bearer {{token}}
 
 ### Crear pedido
-# Obtenga mesaSnapshot desde ms-reservas y cada productoSnapshot desde ms-productos.
+# Use una mesa reservada u ocupada. Obtenga mesaSnapshot desde ms-reservas y
+# cada productoSnapshot desde ms-productos inmediatamente antes de crear el pedido.
 # El frontend coordina esas solicitudes; ms-pedidos no consulta otros microservicios.
 POST {{baseUrl}}/pedidos
 Content-Type: application/json
@@ -65,7 +67,7 @@ Authorization: Bearer {{token}}
 
 {
   "producto_id": 3,
-  "producto_snapshot": "{{productoSnapshot}}",
+  "producto_snapshot": "{{producto3Snapshot}}",
   "cantidad": 1
 }
 

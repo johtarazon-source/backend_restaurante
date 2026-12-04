@@ -8,7 +8,6 @@ use PDOException;
 
 const ERROR_BASE_DE_DATOS_INEXISTENTE = 1049;
 
-/** Ruta del script SQL entregado con el ejercicio (database/<ms_nombre>.sql). Nunca se modifica. */
 function ruta_script_sql(): string
 {
     $raiz = dirname(__DIR__, 2);

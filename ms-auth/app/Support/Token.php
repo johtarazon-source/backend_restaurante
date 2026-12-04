@@ -7,6 +7,7 @@ namespace App\Support;
 use App\Config\Env;
 use App\Exceptions\AppException;
 use JsonException;
+use RuntimeException;
 
 final class Token
 {

@@ -362,9 +362,9 @@ class PedidoController
             $datos === null
             || !is_int($datos['id'] ?? null)
             || $datos['id'] !== $mesaId
-            || !in_array($datos['estado'] ?? null, ['disponible', 'reservada', 'ocupada'], true)
+            || !in_array($datos['estado'] ?? null, ['reservada', 'ocupada'], true)
         ) {
-            throw new ValidationException(['mesa_snapshot' => 'La instantánea de la mesa es inválida, venció o no corresponde a la mesa.']);
+            throw new ValidationException(['mesa_snapshot' => 'La instantánea debe corresponder a una mesa reservada u ocupada y estar vigente.']);
         }
     }
 

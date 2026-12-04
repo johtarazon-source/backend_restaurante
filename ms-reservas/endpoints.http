@@ -27,11 +27,6 @@ GET {{baseUrl}}/mesas/{{mesaId}}
 Accept: application/json
 Authorization: Bearer {{token}}
 
-### Emitir instantanea firmada de mesa para un pedido
-GET {{baseUrl}}/mesas/{{mesaId}}/snapshot-pedido
-Accept: application/json
-Authorization: Bearer {{token}}
-
 ### Crear mesa
 POST {{baseUrl}}/mesas
 Content-Type: application/json
@@ -63,6 +58,12 @@ Authorization: Bearer {{token}}
 {
   "estado": "ocupada"
 }
+
+### Emitir instantanea firmada de mesa reservada u ocupada para un pedido
+# Cambie el estado a reservada u ocupada antes de solicitar esta instantanea.
+GET {{baseUrl}}/mesas/{{mesaId}}/snapshot-pedido
+Accept: application/json
+Authorization: Bearer {{token}}
 
 ### Consultar mesas disponibles para una fecha, hora y capacidad
 GET {{baseUrl}}/mesas/disponibles?fecha=2030-12-10&hora=19:00:00&cantidad_personas=4
