@@ -1,21 +1,5 @@
-# Dependencias y archivos de configuración (no se entregan en el repositorio)
 vendor/
 composer.lock
 .env
-
-# Datos de ejecución y herramientas
 storage/
-.playwright-mcp/
-
-# Documentación: se versionan README y docs/, pero no otros archivos Markdown.
-*.md
-!README.md
-!docs/*.md
-
-# Sistema operativo y editor
-.DS_Store
-Thumbs.db
-.idea/
-.vscode/
-*.swp
 
